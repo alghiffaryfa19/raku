@@ -10,6 +10,12 @@ Units: **pt** = logical px (output scale applied by the compositor). Springs are
 
 ---
 
+## Build order (decision)
+
+1. **Daily-use first.** Reachability, big touch targets, fast launch, reliable back/home/switcher, readable type, working core apps (Phone, Messages, Browser, Notes, Clock, Files, Settings), real data and empty states, battery and performance. Judged by whether it is good to live with on a phone.
+2. **Then iOS-style polish.** Glass materials, widgets, motion, icon style and layout refinement, moving closer to the mockups in `docs/mockups/`. No step 2 change may hurt step 1.
+3. Raku must stand alone: own tokens and crate dependencies, no dependency on GlazeDE.
+
 ## 0. Position and decisions
 
 | # | Decision |
