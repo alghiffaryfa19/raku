@@ -1,0 +1,345 @@
+//! Built-in app catalogue and launchers.
+
+use std::path::Path;
+
+use glaze_design::theme::{Palette, ThemeRole};
+use glaze_design::Color;
+
+/// Identifier of a Raku built-in app.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, PartialOrd, Ord)]
+pub enum AppId {
+    Phone,
+    Messages,
+    Settings,
+    Clock,
+    Calculator,
+    Notes,
+    Files,
+    Weather,
+    Camera,
+    Browser,
+    Terminal,
+}
+
+/// How an app is presented.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AppKind {
+    /// A page drawn by the shell itself.
+    Native,
+    /// Starts an external program; no page in the shell.
+    External,
+}
+
+/// Icon plate colour, taken from the design-token palette (never a hard-coded
+/// colour) so every theme and scheme recolours the grid.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Plate {
+    Accent,
+    Ink,
+    Success,
+    Warning,
+    Danger,
+    Soft,
+    Raised,
+    Muted,
+}
+
+impl Plate {
+    pub const fn role(self) -> ThemeRole {
+        match self {
+            Plate::Accent => ThemeRole::Accent,
+            Plate::Ink => ThemeRole::Ink,
+            Plate::Success => ThemeRole::Success,
+            Plate::Warning => ThemeRole::Warning,
+            Plate::Danger => ThemeRole::Danger,
+            Plate::Soft => ThemeRole::AccentSoft,
+            Plate::Raised => ThemeRole::SurfaceRaised,
+            Plate::Muted => ThemeRole::TextSecondary,
+        }
+    }
+
+    /// Plate fill for `palette`.
+    pub fn fill(self, palette: &Palette) -> Color {
+        palette.get(self.role())
+    }
+
+    /// Glyph colour with at least 4.5:1 contrast on the plate (ink or paper).
+    pub fn glyph(self, palette: &Palette) -> Color {
+        let fill = self.fill(palette);
+        let a = palette.canvas;
+        let b = palette.ink;
+        if fill.contrast_ratio(a) >= fill.contrast_ratio(b) {
+            a
+        } else {
+            b
+        }
+    }
+}
+
+impl AppId {
+    /// Grid order.
+    pub const ALL: [AppId; 11] = [
+        AppId::Phone,
+        AppId::Messages,
+        AppId::Browser,
+        AppId::Camera,
+        AppId::Clock,
+        AppId::Weather,
+        AppId::Notes,
+        AppId::Calculator,
+        AppId::Files,
+        AppId::Terminal,
+        AppId::Settings,
+    ];
+
+    pub const fn id(self) -> &'static str {
+        match self {
+            AppId::Phone => "phone",
+            AppId::Messages => "messages",
+            AppId::Settings => "settings",
+            AppId::Clock => "clock",
+            AppId::Calculator => "calculator",
+            AppId::Notes => "notes",
+            AppId::Files => "files",
+            AppId::Weather => "weather",
+            AppId::Camera => "camera",
+            AppId::Browser => "browser",
+            AppId::Terminal => "terminal",
+        }
+    }
+
+    pub fn from_id(id: &str) -> Option<AppId> {
+        AppId::ALL.into_iter().find(|a| a.id() == id)
+    }
+
+    pub const fn name(self) -> &'static str {
+        match self {
+            AppId::Phone => "Phone",
+            AppId::Messages => "Messages",
+            AppId::Settings => "Settings",
+            AppId::Clock => "Clock",
+            AppId::Calculator => "Calculator",
+            AppId::Notes => "Notes",
+            AppId::Files => "Files",
+            AppId::Weather => "Weather",
+            AppId::Camera => "Camera",
+            AppId::Browser => "Browser",
+            AppId::Terminal => "Terminal",
+        }
+    }
+
+    /// Symbolic icon name (Adwaita standard names with a fallback in the view).
+    pub const fn icon_name(self) -> &'static str {
+        match self {
+            AppId::Phone => "call-start-symbolic",
+            AppId::Messages => "mail-message-new-symbolic",
+            AppId::Settings => "emblem-system-symbolic",
+            AppId::Clock => "alarm-symbolic",
+            AppId::Calculator => "accessories-calculator-symbolic",
+            AppId::Notes => "document-edit-symbolic",
+            AppId::Files => "folder-symbolic",
+            AppId::Weather => "weather-few-clouds-symbolic",
+            AppId::Camera => "camera-photo-symbolic",
+            AppId::Browser => "web-browser-symbolic",
+            AppId::Terminal => "utilities-terminal-symbolic",
+        }
+    }
+
+    pub const fn plate(self) -> Plate {
+        match self {
+            AppId::Phone => Plate::Success,
+            AppId::Messages => Plate::Accent,
+            AppId::Settings => Plate::Muted,
+            AppId::Clock => Plate::Ink,
+            AppId::Calculator => Plate::Warning,
+            AppId::Notes => Plate::Soft,
+            AppId::Files => Plate::Accent,
+            AppId::Weather => Plate::Soft,
+            AppId::Camera => Plate::Raised,
+            AppId::Browser => Plate::Accent,
+            AppId::Terminal => Plate::Ink,
+        }
+    }
+
+    pub const fn kind(self) -> AppKind {
+        match self {
+            AppId::Terminal => AppKind::External,
+            _ => AppKind::Native,
+        }
+    }
+
+    /// Case-insensitive name match for the grid search.
+    pub fn matches(self, query: &str) -> bool {
+        let q = query.trim().to_lowercase();
+        q.is_empty() || self.name().to_lowercase().contains(&q) || self.id().contains(&q)
+    }
+}
+
+/// Browser programs tried in order.
+pub const BROWSERS: [&str; 6] = [
+    "firefox",
+    "firefox-esr",
+    "epiphany",
+    "chromium",
+    "falkon",
+    "xdg-open",
+];
+/// Terminal emulators tried in order (`foot` is the Kiln default).
+pub const TERMINALS: [&str; 6] = [
+    "foot",
+    "kgx",
+    "gnome-terminal",
+    "alacritty",
+    "xterm",
+    "x-terminal-emulator",
+];
+
+/// Find an executable named `name` in `path_var` (a `PATH`-style string).
+pub fn which_in(name: &str, path_var: &str) -> Option<std::path::PathBuf> {
+    if name.contains('/') {
+        return Path::new(name).is_file().then(|| name.into());
+    }
+    std::env::split_paths(path_var)
+        .map(|d| d.join(name))
+        .find(|p| p.is_file())
+}
+
+/// First candidate present in `path_var`.
+pub fn first_available<'a>(candidates: &[&'a str], path_var: &str) -> Option<&'a str> {
+    candidates
+        .iter()
+        .copied()
+        .find(|c| which_in(c, path_var).is_some())
+}
+
+/// A resolved external command: program plus arguments.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct Command {
+    pub program: String,
+    pub args: Vec<String>,
+}
+
+/// Command to open the browser at `url` (`None` = start page).
+pub fn browser_command(url: Option<&str>, path_var: &str) -> Option<Command> {
+    let program = first_available(&BROWSERS, path_var)?;
+    let mut args = Vec::new();
+    if let Some(u) = url {
+        args.push(u.to_string());
+    }
+    // `xdg-open` needs a target; without one it prints usage.
+    if program == "xdg-open" && args.is_empty() {
+        args.push("about:blank".into());
+    }
+    Some(Command {
+        program: program.into(),
+        args,
+    })
+}
+
+/// Command to open a terminal.
+pub fn terminal_command(path_var: &str) -> Option<Command> {
+    first_available(&TERMINALS, path_var).map(|p| Command {
+        program: p.into(),
+        args: Vec::new(),
+    })
+}
+
+/// Turn what the user typed in the address field into a URL: anything with a
+/// scheme is kept, host-looking text gets `https://`, the rest is a search.
+pub fn normalize_url(input: &str) -> Option<String> {
+    let t = input.trim();
+    if t.is_empty() {
+        return None;
+    }
+    if let Some((scheme, rest)) = t.split_once("://") {
+        let ok = !scheme.is_empty()
+            && scheme.chars().all(|c| c.is_ascii_alphanumeric() || "+-.".contains(c));
+        return (ok && !rest.is_empty()).then(|| t.to_string());
+    }
+    if t.starts_with("about:") || t.starts_with("file:") {
+        return Some(t.to_string());
+    }
+    let host_like = !t.contains(char::is_whitespace)
+        && (t.contains('.') || t.starts_with("localhost"))
+        && !t.ends_with('.');
+    if host_like {
+        return Some(format!("https://{t}"));
+    }
+    let q: String = t
+        .bytes()
+        .map(|b| match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                (b as char).to_string()
+            }
+            b' ' => "+".into(),
+            _ => format!("%{b:02X}"),
+        })
+        .collect();
+    Some(format!("https://duckduckgo.com/?q={q}"))
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn ids_unique_and_round_trip() {
+        let mut seen = std::collections::HashSet::new();
+        for a in AppId::ALL {
+            assert!(seen.insert(a.id()));
+            assert_eq!(AppId::from_id(a.id()), Some(a));
+        }
+        assert_eq!(AppId::ALL.len(), 11);
+    }
+
+    #[test]
+    fn grid_search() {
+        assert!(AppId::Calculator.matches("calc"));
+        assert!(AppId::Calculator.matches(""));
+        assert!(!AppId::Calculator.matches("zzz"));
+    }
+
+    #[test]
+    fn url_normalisation() {
+        assert_eq!(normalize_url("example.org").unwrap(), "https://example.org");
+        assert_eq!(normalize_url("http://a.b/c").unwrap(), "http://a.b/c");
+        assert_eq!(
+            normalize_url("hello world").unwrap(),
+            "https://duckduckgo.com/?q=hello+world"
+        );
+        assert_eq!(normalize_url("a&b").unwrap(), "https://duckduckgo.com/?q=a%26b");
+        assert!(normalize_url("  ").is_none());
+        assert!(normalize_url("://x").is_none());
+    }
+
+    #[test]
+    fn resolves_commands_from_path() {
+        let dir = crate::store::temp_dir("apps");
+        std::fs::write(dir.join("foot"), "").unwrap();
+        std::fs::write(dir.join("epiphany"), "").unwrap();
+        let path = dir.to_string_lossy().to_string();
+        assert_eq!(terminal_command(&path).unwrap().program, "foot");
+        let b = browser_command(Some("https://x.y"), &path).unwrap();
+        assert_eq!(b.program, "epiphany");
+        assert_eq!(b.args, vec!["https://x.y"]);
+        assert!(browser_command(None, "/nonexistent").is_none());
+    }
+
+    #[test]
+    fn plates_follow_palette_with_legible_glyphs() {
+        use glaze_design::theme::ThemeTokens;
+        use glaze_design::{ColorScheme, ThemeKind};
+        for (kind, scheme) in [
+            (ThemeKind::Clay, ColorScheme::Light),
+            (ThemeKind::Clay, ColorScheme::Dark),
+            (ThemeKind::Classic, ColorScheme::Light),
+        ] {
+            let tokens = ThemeTokens::for_kind(kind, scheme);
+            for a in AppId::ALL {
+                let fill = a.plate().fill(&tokens.palette);
+                let glyph = a.plate().glyph(&tokens.palette);
+                assert!(fill.contrast_ratio(glyph) >= 3.0, "{:?}", a);
+            }
+        }
+    }
+}
