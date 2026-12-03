@@ -30,7 +30,7 @@
     <path d="M-40 560 C 120 430, 260 700, 440 520 L 440 640 C 270 820, 120 600, -40 700 Z" fill="url(#r2)" opacity="0.55"/>
     <path d="M-40 760 C 100 700, 240 880, 440 760 L 440 900 L -40 900 Z" fill="url(#r3)" opacity="0.8"/>
   </g>
-  <!-- thin warm Kiln arch lines (identity hook) -->
+  <!-- thin warm Taoci arch lines (identity hook) -->
   <g fill="none" stroke="#ffd9c4" stroke-opacity="0.10" stroke-width="1.5">
     <path d="M-60 840 A 260 260 0 0 1 460 840"/>
     <path d="M-20 840 A 220 220 0 0 1 420 840"/>

@@ -1,12 +1,12 @@
 # Raku: phone and tablet shell (design and optimisation plan)
 
-Status: design, not implemented. Written 2026-11-19. Scope: **Raku**, a second handheld shell for Kiln next to TilesDE. TilesDE (Qt6/QML, tiles, `fedeos/tilesde`) is out of scope here and is not changed by this plan.
+Status: design, not implemented. Written 2026-11-19. Scope: **Raku**, a second handheld shell for Taoci next to TilesDE. TilesDE (Qt6/QML, tiles, `fedeos/tilesde`) is out of scope here and is not changed by this plan.
 
 Inputs read: `GLAZE.md`, `docs/decisions.md`, `docs/visual-spec.md`, `docs/overhaul-plan.md`, `docs/compositor.md`, `docs/architecture.md`, `docs/design/convergence.md`, `crates/` (esp. `glaze-design::{theme,motion}`, `glaze-compositor::{anim,render,backend/udev,state}`, `glaze-shell-core::{form_factor,mobile}`), `tilesde/docs/mobile-motion.md`. **(verify)** marks external facts not yet confirmed; check before depending on them.
 
 Visual reference (iOS-style home screen: widgets, icon grid, dock, search pill): `docs/design/reference/ios-home.png` (look only; original assets).
 
-Units: **pt** = logical px (output scale applied by the compositor). Springs are `(response s, damping ratio ζ)`. "VM" = the Kiln aarch64 QEMU VM (HVF, virtio-gpu without virgl, llvmpipe).
+Units: **pt** = logical px (output scale applied by the compositor). Springs are `(response s, damping ratio ζ)`. "VM" = the Taoci aarch64 QEMU VM (HVF, virtio-gpu without virgl, llvmpipe).
 
 ---
 
@@ -20,8 +20,8 @@ Units: **pt** = logical px (output scale applied by the compositor). Springs are
 
 | # | Decision |
 |---|---|
-| G1 | Raku is an **alternative handheld shell**, a client of `glaze-compositor` in the **Handheld** profile from `convergence.md` (D1). `[shell] handheld = "raku" \| "tilesde"` in the Kiln config; `glaze-session` starts one. Both share compositor policy, `glaze-touch`, `glaze-dock`, OSK protocols, notifications server, session lock. |
-| G2 | Feel: modern, fluid, glassy, rounded, spring-driven, big type. Identity: **Kiln glaze over paper**: a fired-ceramic glaze metaphor (translucent tinted glass on cream/terracotta paper), serif display numerals, warm ink, grain. No Apple assets, fonts, icon shapes, names or wallpapers. |
+| G1 | Raku is an **alternative handheld shell**, a client of `glaze-compositor` in the **Handheld** profile from `convergence.md` (D1). `[shell] handheld = "raku" \| "tilesde"` in the Taoci config; `glaze-session` starts one. Both share compositor policy, `glaze-touch`, `glaze-dock`, OSK protocols, notifications server, session lock. |
+| G2 | Feel: modern, fluid, glassy, rounded, spring-driven, big type. Identity: **Taoci glaze over paper**: a fired-ceramic glaze metaphor (translucent tinted glass on cream/terracotta paper), serif display numerals, warm ink, grain. No Apple assets, fonts, icon shapes, names or wallpapers. |
 | G3 | New theme family **Glaze Glass** (`ThemeFamily::Glass` in `glaze-design`). Desktop keeps Clay/Classic. `decisions.md` says "no blur" for the desktop style; Glass is **mobile-only** and needs **ADR-00xx-raku-glass** plus user approval (open decision O1). Every Glass surface has an opaque **paper** fallback that is the default on software rendering. |
 | G4 | Shell UI: GTK4 + gtk4-layer-shell (`decisions.md` Q2), app `apps/raku`. Everything gesture-driven or frame-critical (app open/close, switcher, home-bar, sheet reveal transforms, materials/blur, rotation) runs **inside the compositor**, so GTK frame drops never drop a gesture frame. |
 | G5 | Own keyboard **`glaze-keys`** (input-method-v2 + virtual-keyboard-v1 + layer-shell) because the design needs a predictive row, emoji, space-bar cursor and key balloons. squeekboard (convergence D7) stays the fallback and the TilesDE keyboard. |
@@ -40,12 +40,12 @@ Implemented as `glaze-design::dynamic` (pure Rust, unit tested on macOS).
 | Sample | Box-downsample wallpaper to 112x112, linear sRGB to OKLab. |
 | Cluster | Weighted k-means, k = 8, k-means++ with fixed seed (deterministic), 10 iterations. |
 | Seed | Clusters with share ≥ 5 % and chroma C ≥ 0.04; score = share^0.5 · C; best wins. None chromatic: brand terracotta `#D97757`. |
-| Kiln warmth (default on) | hue' = hue + clamp(0.15 · Δ(hue_brand − hue), ±15°). Keeps every palette subtly warm: the identity hook. |
+| Taoci warmth (default on) | hue' = hue + clamp(0.15 · Δ(hue_brand − hue), ±15°). Keeps every palette subtly warm: the identity hook. |
 | Tonal ramp | OKLCH, L ∈ {0.98, 0.95, 0.90, 0.80, 0.70, 0.60, 0.50, 0.40, 0.30, 0.20, 0.12}, C = min(C_seed, gamut_max(L, h)). |
 | Roles | `accent` L 0.62 light / 0.76 dark; `accent_text` chosen for ≥ 4.5:1; `material_tint` L 0.96 C 0.012 (light) / L 0.18 C 0.015 (dark); `label_on_wallpaper` from the mean L of the top 15 % (status bar, lock clock) and bottom 8 % (home indicator). |
 | Gates | Re-uses `color::contrast_ratio`; test `dynamic_roles_meet_aa` over the 6 shipped wallpapers + 200 random images. |
 | Cost / cache | ≤ 30 ms per wallpaper change on a Cortex-A72 **(verify)**; cached by wallpaper SHA-256 in `~/.cache/glaze/dyncolor/`. |
-| Publish | `org.freedesktop.appearance` `accent-color` and `color-scheme` through the Kiln settings portal backend (convergence §6), so GTK/libadwaita apps follow. |
+| Publish | `org.freedesktop.appearance` `accent-color` and `color-scheme` through the Taoci settings portal backend (convergence §6), so GTK/libadwaita apps follow. |
 
 Static fallback palette (Glass, used when dynamic colour is off):
 
@@ -88,7 +88,7 @@ Budget rule: **live blur ≤ 25 % of the GPU frame budget**, at most 2 live mate
 ### 1.3 Icon mask and grid
 
 - Mask: **superellipse** |x|^n + |y|^n = 1, **n = 4.6** (a Glaze-specific shoulder: rounder than a rounded square, not a copy of any vendor curve). Corner extent ≈ 0.225 · size. Rendered from one 256² signed-distance texture in the atlas, so any size and the open/close morph use one shader.
-- Tile finish ("kiln-fired"): 1 pt `glaze_rim` top inner highlight, plus a 1.5 pt **hard warm offset** below (ink 10 % light / black 28 % dark): the cut-paper offset from desktop Clay carried into mobile.
+- Tile finish ("taoci-fired"): 1 pt `glaze_rim` top inner highlight, plus a 1.5 pt **hard warm offset** below (ink 10 % light / black 28 % dark): the cut-paper offset from desktop Clay carried into mobile.
 
 | Device class (short side) | Cols x rows | Icon | Label | Side margin | Dock |
 |---|---|---|---|---|---|
@@ -133,12 +133,12 @@ Radii: display corner `R_d` from the device TOML (`panel_corner_radius_pt`, VM 0
 Rules:
 1. 1024² master, keylines: circle 840, square 760, portrait 680x840, landscape 840x680; glyph optical weight checked at 29/40/60/72 pt.
 2. Two layers (plate + glyph), optional third (mid) for 2–3 pt tilt parallax on lift. SVG only, `glaze-icon` manifest: plate colour ramp, glyph, variants.
-3. Glyph language descends from the desktop ink icons: geometric shapes, 1.75 pt stroke at 60 pt (scales), round caps; shapes from the Kiln vocabulary (arches, circles, blobs). No photoreal, no gradient beyond one 8 % L top-to-bottom plate tint.
+3. Glyph language descends from the desktop ink icons: geometric shapes, 1.75 pt stroke at 60 pt (scales), round caps; shapes from the Taoci vocabulary (arches, circles, blobs). No photoreal, no gradient beyond one 8 % L top-to-bottom plate tint.
 4. Variants auto-built: light, dark (plate L 0.22, glyph keeps hue), tinted (glyph luminance mapped onto `accent`), mono (accessibility / e-ink).
 5. Third-party icons are **never redrawn**: they sit at 78 % on a plate tinted from their mean colour (dynamic `plate` fallback). Brand icons (Firefox, Thunderbird, LibreOffice, VLC, KeePassXC…) keep their own artwork.
 6. Provenance in `assets/LICENSE.md`; audit with the logo-audit scripts (16 px, one-colour).
 
-First set (24, `assets/icons/mobile/`): Files, Settings, Terminal, Camera, Photos, Clock, Calendar, Notes, Music, Calculator, Weather, Messages, Contacts, Software, Text Editor, Documents, System Monitor, Recorder, Maps, Mail (generic, used only when no branded client), Browser (generic), Shelf, Search, Kiln (arches). Folder plate and widget placeholder art included.
+First set (24, `assets/icons/mobile/`): Files, Settings, Terminal, Camera, Photos, Clock, Calendar, Notes, Music, Calculator, Weather, Messages, Contacts, Software, Text Editor, Documents, System Monitor, Recorder, Maps, Mail (generic, used only when no branded client), Browser (generic), Shelf, Search, Taoci (arches). Folder plate and widget placeholder art included.
 
 ---
 
@@ -161,7 +161,7 @@ First set (24, `assets/icons/mobile/`): Files, Settings, Terminal, Camera, Photo
 | large | 4x4 | 4x4 | `list`, `calendar`, `photo` |
 | extra-large | — | 8x4 | `list`, `media` |
 
-- **No app code in the shell.** Widgets are declarative templates filled with data. D-Bus `org.kiln.Glaze.Widgets1` on the session bus (served by `glaze-service`): - `RegisterKind(app_id s, kind s, sizes as, template s)` - `PushTimeline(instance s, entries a(xa{sv}))` with entries `(unix_ms, fields)`; the shell swaps entries at their timestamps itself, no app wakeups. - `RequestRefresh(instance s)` → signal `RefreshWanted(instance)` to the app, rate-limited to 1 per 15 min per instance (foreground app: unlimited). - Deep link: `fields["action"] = "app_id:action-name"` → `org.freedesktop.Application.ActivateAction`.
+- **No app code in the shell.** Widgets are declarative templates filled with data. D-Bus `org.taoci.Glaze.Widgets1` on the session bus (served by `glaze-service`): - `RegisterKind(app_id s, kind s, sizes as, template s)` - `PushTimeline(instance s, entries a(xa{sv}))` with entries `(unix_ms, fields)`; the shell swaps entries at their timestamps itself, no app wakeups. - `RequestRefresh(instance s)` → signal `RefreshWanted(instance)` to the app, rate-limited to 1 per 15 min per instance (foreground app: unlimited). - Deep link: `fields["action"] = "app_id:action-name"` → `org.freedesktop.Application.ActivateAction`.
 - Built-in data sources (no app needed): clock/world clock, battery (UPower, includes Bluetooth devices), calendar (EDS if installed, else ICS files), weather (opt-in, off by default), media (MPRIS), photos (local folder).
 - Stacks: up to 10 widgets of one size, vertical swipe, 4 pt dot rail; smart rotation off by default.
 
@@ -203,7 +203,7 @@ Last page. Categories from desktop-entry `Categories` (main + additional), in or
 - Server: existing `glaze-service::notifications` (freedesktop `org.freedesktop.Notifications`). Shell shows banners and the centre.
 - Banner: top, 8 pt inset, `glass.ultrathin`→`thin`, radius 22, 4 s (8 s with actions, persistent for `urgency=critical`); swipe up dismisses, pull down expands actions and inline reply. Max 1 banner visible, queue coalesces per app.
 - Centre: swipe down from the top-left 60 % of the status bar. Grouped by app (stack shows 3 offset cards, 8 pt step), "Clear" per group; time sections Today / Earlier.
-- Focus modes (`Do not disturb`, `Sleep`, `Work`): per-app allow lists, schedule, published as `org.kiln.Glaze.Focus1` so apps can query.
+- Focus modes (`Do not disturb`, `Sleep`, `Work`): per-app allow lists, schedule, published as `org.taoci.Glaze.Focus1` so apps can query.
 
 ### 3.3 Quick deck (control centre)
 
@@ -221,7 +221,7 @@ Sliders follow the finger 1:1, haptic `selection` at 0/100 % and each 10 % deten
 ### 3.4 Ember (island) and Live tasks
 
 - Ember is a pill centred under the status bar (or around the camera cutout when the device TOML has `cutout_rect`): compact 126x36 pt, expanded 360x84 pt, full 360x180 pt, radius = h/2 then 40. Spring `ember` (0.45, 0.76). Black-ink fill (`#141210`) in both schemes so it merges with cutouts; T0 same.
-- API, D-Bus `org.kiln.Glaze.LiveTasks1` (served by `glaze-service`, rendered by the shell): - `Start(app_id s, template s, fields a{sv}) → id s` ; templates: `timer` (monotonic `deadline_ms`, the shell counts down itself), `progress` (0..1 + label), `media` (auto from MPRIS, no app call needed), `call`, `navigation` (maneuver glyph + distance), `record` (mic/camera/screen in use: always shown, privacy indicator, not dismissible). - `Update(id, fields)` limited to 1 Hz per task; `End(id, linger_s)`. - Max 2 tasks visible (compact split left/right); others on the lock screen list.
+- API, D-Bus `org.taoci.Glaze.LiveTasks1` (served by `glaze-service`, rendered by the shell): - `Start(app_id s, template s, fields a{sv}) → id s` ; templates: `timer` (monotonic `deadline_ms`, the shell counts down itself), `progress` (0..1 + label), `media` (auto from MPRIS, no app call needed), `call`, `navigation` (maneuver glyph + distance), `record` (mic/camera/screen in use: always shown, privacy indicator, not dismissible). - `Update(id, fields)` limited to 1 Hz per task; `End(id, linger_s)`. - Max 2 tasks visible (compact split left/right); others on the lock screen list.
 - Tap → expand; long-press → full with actions; tap outside → compact. Seconds digits update only while the screen is on and Ember visible (§6.8).
 
 ---
@@ -250,7 +250,7 @@ While the finger is down, every value tracks the finger continuously; only the r
 
 ### 4.3 Back and top edges
 
-- Wayland has no "back" request. Left-edge swipes go **to the app** (libadwaita `AdwNavigationView` and GTK do their own swipe-back). Apps flagged `X-Glaze-EdgeBack=key` in a Kiln override get a compositor swipe that sends `KEY_BACK` via the virtual keyboard path. No global back intercept.
+- Wayland has no "back" request. Left-edge swipes go **to the app** (libadwaita `AdwNavigationView` and GTK do their own swipe-back). Apps flagged `X-Glaze-EdgeBack=key` in a Taoci override get a compositor swipe that sends `KEY_BACK` via the virtual keyboard path. No global back intercept.
 - Top edge: left 60 % → notifications, right 40 % → Quick deck (phone); tablet uses status-bar halves the same way.
 
 ### 4.4 Rotation
@@ -319,7 +319,7 @@ Phone portrait key geometry (390 pt wide reference, scales with width):
 
 ### 5.2 Haptics hooks
 
-`raku-core::haptics::Haptic { Selection, Light, Medium, Heavy, Snap, Success, Warning, Error }` → feedbackd D-Bus `org.sigxcpu.Feedback.TriggerFeedback` with events from a Kiln feedback theme `/usr/share/feedbackd/themes/kiln.json` **(verify event names against the feedbackd theme spec)**. Fired on threshold crossings (gesture commit, slider detents, page scrub, edit-mode enter), never on every frame. Compositor gestures send through a non-blocking channel to a D-Bus worker thread; target ≤ 10 ms from crossing. Off in silent mode or Settings.
+`raku-core::haptics::Haptic { Selection, Light, Medium, Heavy, Snap, Success, Warning, Error }` → feedbackd D-Bus `org.sigxcpu.Feedback.TriggerFeedback` with events from a Taoci feedback theme `/usr/share/feedbackd/themes/taoci.json` **(verify event names against the feedbackd theme spec)**. Fired on threshold crossings (gesture commit, slider detents, page scrub, edit-mode enter), never on every frame. Compositor gestures send through a non-blocking channel to a D-Bus worker thread; target ≤ 10 ms from crossing. Off in silent mode or Settings.
 
 ### 5.3 Rubber-banding and projection
 
@@ -476,7 +476,7 @@ Frame budgets:
 
 - One compositor, profiles from `convergence.md`: Handheld uses `HandheldPolicy` (phone) or `TabletPolicy`; Desktop uses today's `wm.rs` + `glaze-wm`. Raku touches no desktop code path: everything is behind the `WindowPolicy` trait and `[shell] handheld`.
 - Dock event (`{"event":"profile","name":"desktop"}`): `raku` hides home/Ember, shows its **pad page** on the internal output (pad gestures are compositor-side, convergence §4); the Glaze desktop shell maps on the external output with Clay. Undock: the focused app becomes the Handheld app; home state is unchanged.
-- Shared: theme roles and accent (one Kiln appearance store), notifications server and history, `glaze-service` registry/search/launch, session lock, `glaze-touch`, `glaze-dock`, frame scheduler and bench harness (desktop benefits from deadline scheduling too).
+- Shared: theme roles and accent (one Taoci appearance store), notifications server and history, `glaze-service` registry/search/launch, session lock, `glaze-touch`, `glaze-dock`, frame scheduler and bench harness (desktop benefits from deadline scheduling too).
 - Materials exist only in the Handheld profile; the Desktop profile keeps `decisions.md` "no blur" unless the user decides otherwise (O1).
 
 ### 7.3 Protocols
@@ -496,7 +496,7 @@ Frame budgets:
 | `ext_foreign_toplevel_list_v1` | window list for the shell | served |
 | `ext_background_effect_v1` **(verify it exists upstream)** | standard blur request for third-party clients | later |
 | **`glaze_shell_v1`** (private) | `launch_origin(app_id, token, rect, corner)`, `set_material(surface, region, tier, radius)`, `animate_surface(surface, prop, target, response, damping)`, events `gesture(kind, progress, velocity)`, `material_luma(surface, luma)`, `profile(name)` | new, `glaze-protocols` |
-| xdg-desktop-portal | Settings (`color-scheme`, `accent-color`, `contrast`), Screenshot, ScreenCast, Notification, FileChooser (GTK impl) | Kiln portal backend (convergence §6) |
+| xdg-desktop-portal | Settings (`color-scheme`, `accent-color`, `contrast`), Screenshot, ScreenCast, Notification, FileChooser (GTK impl) | Taoci portal backend (convergence §6) |
 
 The control socket stays for tooling and tests; anything per-frame uses `glaze_shell_v1` (one Wayland connection, ordered with commits).
 
@@ -532,10 +532,10 @@ Mobile is milestone **M6** (`decisions.md` Q6): desktop priorities win, and phas
 | Smithay 0.7 API gaps (plane flags, syncobj, presentation, custom shader offscreen) | medium | scheduling/scanout delayed | (verify) items listed; keep Smithay bump in a separate ADR; features degrade (no scanout = composite). |
 | input-method-v2 limits (no cursor move, popup placement) | known | weaker cursor/selection UX | virtual-keyboard arrow keys; loupe in apps (GTK native, `glaze-paper::Loupe`). |
 | Third-party apps ignore accent/dark portal or render tiny on phones | high | inconsistent look | convergence form-factor hints and compat scaling; plate fallback for icons. |
-| Look reads as an iOS clone (trademark/trade-dress) | medium | legal and identity | own mask n = 4.6, serif numerals, Kiln warmth harmonisation, grain, hard offsets, own names; no Apple fonts, glyphs or wallpapers; design review against this list per phase. |
+| Look reads as an iOS clone (trademark/trade-dress) | medium | legal and identity | own mask n = 4.6, serif numerals, Taoci warmth harmonisation, grain, hard offsets, own names; no Apple fonts, glyphs or wallpapers; design review against this list per phase. |
 | Two handheld shells (TilesDE + Raku) double maintenance | high | slower progress | shared compositor policy, touch, dock, services; shells contain only UI; one default chosen by the user. |
 | RAM on 4 GB phones with GTK shell + OSK + docked desktop shell | medium | OOM kills | budgets §6.9 measured in GM9; drop warm-hold of the desktop shell (convergence §2). |
-| feedbackd event names / device support vary | medium | no haptics | haptics optional; Kiln theme file; silent fallback. |
+| feedbackd event names / device support vary | medium | no haptics | haptics optional; Taoci theme file; silent fallback. |
 | Bench noise on the Mac host (other agents building) | high | flaky gate | 3-run median, load-avg abort (exit 2), 10 % tolerance, baselines per host. |
 
 ## 10. Open decisions for the user

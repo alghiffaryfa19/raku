@@ -263,7 +263,7 @@ def art(x, y, s, r=10):
 
 def music_small(x, y):
     inner = (art(16, 16, 52, 10)
-             + txt(16, 78, 133, "t-headline nowrap", "Slow Kiln")
+             + txt(16, 78, 133, "t-headline nowrap", "Slow Taoci")
              + txt(16, 100, 133, "t-foot nowrap sec", "The Cut Paper Trio")
              + box(16, 124, 133, 3, "", '<div style="width:42%;height:3px;background:var(--ink);border-radius:2px;opacity:.7"></div>', "background:rgba(43,41,38,.15);border-radius:2px")
              + box(16, 133, 133, 24, "ctr", f'<div style="display:flex;gap:26px;color:var(--ink)">{g("prev", 20)}{g("pause", 20)}{g("next", 20)}</div>'))
@@ -404,7 +404,7 @@ def screen_lock():
     b += txt(0, 90, 390, "t-hero", "10:24", "text-align:center;color:#fff")
     b += stack(16, 404, 358, "messages", "Ines", "Are we still on for lunch? I booked the corner table.", "9:58")
     b += stack(16, 500, 358, "calendar", "Release review", "Starts at 16:45 in Room 2. Agenda attached.", "10:02", depth=1)
-    b += notif_card(16, 596, 358, "notes", "Notes", "Shared note updated: Kiln shopping list.", "9:30")
+    b += notif_card(16, 596, 358, "notes", "Notes", "Shared note updated: Taoci shopping list.", "9:30")
     for x, n in ((40, "torch"), (300, "camera")):
         b += box(x, 736, 50, 50, "g-thin", f'<div class="ctr" style="width:50px;height:50px;color:#fff">{g(n, 22, 2)}</div>', "border-radius:25px")
     return b + homeind()
@@ -421,7 +421,7 @@ def screen_notifs():
     b += txt(24, 304, 200, "t-foot sec", "Calendar") + box(306, 300, 60, 24, "g-thin", '<div class="ctr t-micro" style="height:24px;font-weight:600">Clear</div>', "border-radius:12px")
     b += notif_card(16, 328, 358, "calendar", "Release review", "Starts at 16:45 in Room 2. Agenda attached.", "10:02")
     b += txt(24, 428, 200, "t-foot sec", "Notes") + box(306, 424, 60, 24, "g-thin", '<div class="ctr t-micro" style="height:24px;font-weight:600">Clear</div>', "border-radius:12px")
-    b += notif_card(16, 452, 358, "notes", "Notes", "Shared note updated: Kiln shopping list.", "9:30")
+    b += notif_card(16, 452, 358, "notes", "Notes", "Shared note updated: Taoci shopping list.", "9:30")
     b += txt(24, 560, 200, "t-caption sec", "EARLIER", "letter-spacing:.06em")
     b += notif_card(16, 584, 358, "store", "Store", "3 app updates are ready to install.", "Yesterday")
     b += notif_card(16, 676, 358, "mail", "Mail", "Weekly digest: 12 new items in Inbox.", "Yesterday")
@@ -440,7 +440,7 @@ def screen_qdeck():
     y1 = 70
     b += mod(X, y1, 158, 158, circ(12, 12, "wifi", True) + circ(90, 12, "bt", True) + circ(12, 90, "signal", False) + circ(90, 90, "plane", False))
     b += mod(X + 172, y1, 158, 158,
-             art(14, 14, 44, 8) + txt(66, 18, 80, "t-foot nowrap", "Slow Kiln", "font-weight:600") + txt(66, 36, 80, "t-micro nowrap sec", "Cut Paper Trio")
+             art(14, 14, 44, 8) + txt(66, 18, 80, "t-foot nowrap", "Slow Taoci", "font-weight:600") + txt(66, 36, 80, "t-micro nowrap sec", "Cut Paper Trio")
              + box(14, 74, 130, 3, "", '<div style="width:42%;height:3px;background:var(--ink);border-radius:2px;opacity:.7"></div>', "background:rgba(43,41,38,.15);border-radius:2px")
              + box(14, 96, 130, 40, "", f'<div style="display:flex;justify-content:space-between;align-items:center;height:40px;padding:0 10px">{g("prev", 22)}{g("pause", 26)}{g("next", 22)}</div>'))
     y2 = y1 + 158 + 14
@@ -523,7 +523,7 @@ def screen_messages():
 def screen_notes():
     b = appbar("Notes", right=box(318, 62, 48, 44, "ctr", g("plus", 24), "color:var(--accent)")) + search_field(139)
     b += txt(24, 196, 200, "t-caption sec", "PINNED", "letter-spacing:.06em")
-    notes = [("Kiln shopping list", "Clay, glaze tiles, sponge, kiln wash, shelf props", "Today"), ("Release checklist", "1. Freeze strings  2. Run VM gate  3. Tag", "Today"),
+    notes = [("Taoci shopping list", "Clay, glaze tiles, sponge, kiln wash, shelf props", "Today"), ("Release checklist", "1. Freeze strings  2. Run VM gate  3. Tag", "Today"),
              ("Trip ideas", "Harbour walk, old town market, ferry at dusk", "Tuesday"), ("Recipe: flatbread", "300 g flour, 200 ml water, salt, olive oil", "Monday"),
              ("Meeting notes", "Design review: mask n = 4.6, grain 3 %, dock radius 32", "Sunday")]
     y = 218
@@ -621,7 +621,7 @@ def list_rows(items, x, y, w, rh=52, icon_size=30, chev=True):
 def screen_files():
     b = appbar("Files", right=box(318, 62, 48, 44, "ctr", g("plus", 24), "color:var(--accent)")) + search_field(139)
     b += txt(24, 196, 200, "t-caption sec", "LOCATIONS", "letter-spacing:.06em")
-    b += list_rows([("Home", "files", ""), ("Documents", "docs", "42 items"), ("Downloads", "folder", "8 items"), ("Pictures", "photos", "1,204 items"), ("Kiln disk", "monitor", "38 GB free")], 24, 218, 342)
+    b += list_rows([("Home", "files", ""), ("Documents", "docs", "42 items"), ("Downloads", "folder", "8 items"), ("Pictures", "photos", "1,204 items"), ("Taoci disk", "monitor", "38 GB free")], 24, 218, 342)
     b += txt(24, 494, 200, "t-caption sec", "RECENT", "letter-spacing:.06em")
     for i, (n, ic) in enumerate([("report.md", "docs"), ("sketch.svg", "editor"), ("notes.txt", "notes"), ("build.log", "terminal")]):
         x = 24 + i * 85.5
@@ -631,7 +631,7 @@ def screen_files():
 
 def screen_settings():
     b = appbar("Settings") + search_field(139)
-    b += box(24, 195, 342, 72, "", avatar(14, 12, 48, "X", "#d97757") + txt(74, 14, 200, "t-headline", "Xavi") + txt(74, 38, 240, "t-foot sec", "Kiln account, Raku"), "background:var(--paper-raised);border-radius:22px;box-shadow:var(--shadow-1)")
+    b += box(24, 195, 342, 72, "", avatar(14, 12, 48, "X", "#d97757") + txt(74, 14, 200, "t-headline", "Xavi") + txt(74, 38, 240, "t-foot sec", "Taoci account, Raku"), "background:var(--paper-raised);border-radius:22px;box-shadow:var(--shadow-1)")
     b += list_rows([("Wi-Fi", "browser", "Harbour-5G"), ("Bluetooth", "recorder", "On"), ("Mobile data", "phone", "")], 24, 283, 342)
     b += list_rows([("Notifications", "calendar", ""), ("Focus", "clock", "Work"), ("Sound", "music", "")], 24, 453, 342)
     b += list_rows([("Display and brightness", "weather", ""), ("Home and Shelf", "files", ""), ("Wallpaper", "photos", ""), ("Quick deck", "calculator", "")], 24, 623, 342)
@@ -664,7 +664,7 @@ def screen_browser():
         b += box(x, y, 60, 60, "ctr", f'<span class="t-title2" style="color:#fff">{n[0]}</span>', f"background:{c};border-radius:14px;box-shadow:var(--shadow-1)")
         b += txt(24 + k * 85.5, y + 66, 85.5, "t-caption", n, "text-align:center")
     b += txt(24, 364, 200, "t-caption sec", "FREQUENTLY VISITED", "letter-spacing:.06em")
-    b += list_rows([("Kiln documentation", "docs", "kiln.example"), ("Glaze design notes", "notes", "glaze.example"), ("Weather: Marlow", "weather", "weather.example")], 24, 386, 342, chev=False)
+    b += list_rows([("Taoci documentation", "docs", "taoci.example"), ("Glaze design notes", "notes", "glaze.example"), ("Weather: Marlow", "weather", "weather.example")], 24, 386, 342, chev=False)
     b += box(0, 754, 390, 90, "g-thick", "", "")
     b += box(24, 738, 342, 48, "g-thin lvl2", f'<div style="display:flex;align-items:center;gap:8px;height:48px;padding-left:16px;color:var(--ink-2)">{g("search", 18, 2)}<span class="t-callout">Search or enter address</span></div>', "border-radius:24px;background:rgba(251,249,244,.9)")
     return b + homeind("rgba(43,41,38,.55)")
@@ -672,12 +672,12 @@ def screen_browser():
 
 def screen_terminal():
     b = '<div class="abs" style="inset:0;background:#1E1B18"></div>' + statusbar("#F3EFE6")
-    b += box(24, 56, 342, 36, "", f'<div style="display:flex;gap:8px;height:36px;align-items:center"><div class="t-caption ctr" style="height:30px;padding:0 14px;border-radius:15px;background:#33302C;color:#F3EFE6;font-weight:600">glaze@kiln</div><div class="t-caption ctr" style="height:30px;padding:0 14px;border-radius:15px;color:#B4AC9F">htop</div><div style="margin-left:auto;color:#B4AC9F">{g("plus", 20)}</div></div>')
-    lines = [("p", "ls -l"), ("o", "total 4"), ("o", "drwxr-xr-x 2 glaze glaze 4096 Nov 19 mockups"), ("p", "kiln-care status"), ("o", "compositor   ok"), ("o", "shell        ok"), ("o", "tier         T0 (paper)"), ("p", "uname -m"), ("o", "aarch64"), ("p", "")]
+    b += box(24, 56, 342, 36, "", f'<div style="display:flex;gap:8px;height:36px;align-items:center"><div class="t-caption ctr" style="height:30px;padding:0 14px;border-radius:15px;background:#33302C;color:#F3EFE6;font-weight:600">glaze@taoci</div><div class="t-caption ctr" style="height:30px;padding:0 14px;border-radius:15px;color:#B4AC9F">htop</div><div style="margin-left:auto;color:#B4AC9F">{g("plus", 20)}</div></div>')
+    lines = [("p", "ls -l"), ("o", "total 4"), ("o", "drwxr-xr-x 2 glaze glaze 4096 Nov 19 mockups"), ("p", "taoci-care status"), ("o", "compositor   ok"), ("o", "shell        ok"), ("o", "tier         T0 (paper)"), ("p", "uname -m"), ("o", "aarch64"), ("p", "")]
     y = 108
     for k, t in lines:
         if k == "p":
-            b += f'<div class="abs" style="left:24px;top:{y}px;width:342px;font:400 13px/18px var(--mono);color:#F3EFE6;white-space:pre"><span style="color:#E8906F">glaze@kiln</span><span style="color:#B4AC9F">:</span><span style="color:#58bfb7">~</span><span style="color:#B4AC9F">$ </span>{t}{"<span style=background:#F3EFE6;color:#1E1B18> </span>" if not t else ""}</div>'
+            b += f'<div class="abs" style="left:24px;top:{y}px;width:342px;font:400 13px/18px var(--mono);color:#F3EFE6;white-space:pre"><span style="color:#E8906F">glaze@taoci</span><span style="color:#B4AC9F">:</span><span style="color:#58bfb7">~</span><span style="color:#B4AC9F">$ </span>{t}{"<span style=background:#F3EFE6;color:#1E1B18> </span>" if not t else ""}</div>'
         else:
             b += txt(24, y, 342, "", t, "font:400 13px/18px var(--mono);color:#B4AC9F;white-space:pre")
         y += 18
@@ -794,7 +794,7 @@ def screen_tablet():
     for i, (t, ttl, c) in enumerate([("10:30", "Design sync", "#d97757"), ("13:00", "Lunch with Ines", "#35b6b0"), ("16:45", "Release review", "#3b82d6")]):
         cal += box(240, 28 + i * 80, 3, 60, "", "", f"background:{c};border-radius:2px") + txt(254, 28 + i * 80 + 4, 300, "t-headline", ttl) + txt(254, 28 + i * 80 + 30, 300, "t-foot sec", t + " today")
     b += box(48, y0, wi, 2 * pitch - 12, "g-thin lvl1", cal, "border-radius:24px;color:var(--ink)")
-    mus = art(20, 20, 96, 14) + txt(130, 28, 80, "t-headline", "Slow Kiln") + txt(130, 52, 100, "t-foot sec", "The Cut Paper Trio")
+    mus = art(20, 20, 96, 14) + txt(130, 28, 80, "t-headline", "Slow Taoci") + txt(130, 52, 100, "t-foot sec", "The Cut Paper Trio")
     mus += box(20, 150, 200, 3, "", '<div style="width:42%;height:3px;background:var(--ink);border-radius:2px;opacity:.7"></div>', "background:rgba(43,41,38,.15);border-radius:2px")
     mus += box(20, 170, 200, 40, "", f'<div style="display:flex;justify-content:space-between;align-items:center;height:40px;padding:0 20px">{g("prev", 22)}{g("pause", 26)}{g("next", 22)}</div>')
     mus = mus.replace("200px", "200px")

@@ -184,7 +184,7 @@ pub const BROWSERS: [&str; 6] = [
     "falkon",
     "xdg-open",
 ];
-/// Terminal emulators tried in order (`foot` is the Kiln default).
+/// Terminal emulators tried in order (`foot` is the Taoci default).
 pub const TERMINALS: [&str; 6] = [
     "foot",
     "kgx",
