@@ -13,9 +13,15 @@
 //! - [`layout`]   - home grid, pages, folders, widget placement, reflow, `mobile-home.toml`.
 //! - [`shelf`]    - Shelf app library: categories + frecency.
 //! - [`edit`]     - edit-mode (jiggle) state machine.
+//! - [`ember`]    - Ember (island) + Live tasks (GM4).
 //! - [`haptics`]  - haptic event enum.
+//! - [`material`] - Glaze Glass materials, GPU tiers, vibrancy (GM6).
+//! - [`kbd`]      - on-screen keyboard portable core, `glaze-keys` (GM5).
+//! - [`lock`]     - lock screen model (GM4; ext-session-lock + PAM external).
 //! - [`nav`]      - app stack / switcher / back state machine and gestures.
+//! - [`notify`]   - notifications model + focus modes (GM4).
 //! - [`calc`]     - calculator keypad state machine.
+//! - [`deck`]     - Quick deck (control centre) model (GM4).
 //! - [`clock`]    - stopwatch, timer, alarms, world clocks, civil time.
 //! - [`desktop`]  - freedesktop desktop-entry parsing + application registry + `Exec` expansion.
 //! - [`store`]    - atomic JSON persistence helpers, XDG paths.
@@ -24,14 +30,24 @@ pub mod apps;
 pub mod bench;
 pub mod calc;
 pub mod clock;
+pub mod deck;
 pub mod desktop;
 pub mod dynamic;
 pub mod edit;
+pub mod ember;
 pub mod haptics;
+pub mod kbd;
 pub mod layout;
+pub mod lock;
+pub mod material;
 pub mod motion;
 pub mod nav;
+pub mod notify;
+pub mod power;
 pub mod sched;
+pub mod search;
 pub mod shelf;
 pub mod store;
+pub mod tablet;
 pub mod theme;
+pub mod widget;
