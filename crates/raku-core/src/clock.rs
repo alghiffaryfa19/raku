@@ -216,7 +216,7 @@ impl Timer {
     }
 
     pub fn start(&mut self, now: u64) {
-        if self.remaining_ms == 0 {
+        if self.remaining_ms == 0 || self.started_at.is_some() {
             return;
         }
         self.finished = false;
@@ -226,6 +226,9 @@ impl Timer {
     pub fn pause(&mut self, now: u64) {
         if let Some(s) = self.started_at.take() {
             self.remaining_ms = self.remaining_ms.saturating_sub(now.saturating_sub(s));
+            if self.remaining_ms == 0 {
+                self.finished = true;
+            }
         }
     }
 

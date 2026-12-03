@@ -20,7 +20,9 @@ pub fn config_dir() -> PathBuf {
 /// half-written file. Creates parent directories.
 pub fn write_atomic(path: &Path, bytes: &[u8]) -> io::Result<()> {
     if let Some(parent) = path.parent() {
-        std::fs::create_dir_all(parent)?;
+        if !parent.as_os_str().is_empty() {
+            std::fs::create_dir_all(parent)?;
+        }
     }
     let tmp = path.with_extension("tmp");
     std::fs::write(&tmp, bytes)?;

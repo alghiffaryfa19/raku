@@ -20,11 +20,12 @@
 pub mod apps;
 pub mod calc;
 pub mod clock;
-pub mod files;
-pub mod messages;
+// Not yet implemented:
+// pub mod files;
+// pub mod messages;
 pub mod nav;
-pub mod notes;
-pub mod phone;
-pub mod settings;
+// pub mod notes;
+// pub mod phone;
+// pub mod settings;
 pub mod store;
-pub mod weather;
+// pub mod weather;

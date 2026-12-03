@@ -127,7 +127,9 @@ impl Calculator {
                 }
             }
             Key::Op(op) => {
-                self.resolve();
+                if self.entry.is_some() {
+                    self.resolve();
+                }
                 self.acc = Some(self.value);
                 self.pending = Some(op);
                 self.last = None;
@@ -161,8 +163,11 @@ impl Calculator {
                     (Some(Op::Add | Op::Sub), Some(a)) => a * cur / 100.0,
                     _ => cur / 100.0,
                 };
+                let v = self.check(v);
+                if self.error {
+                    return;
+                }
                 self.value = v;
-                self.entry = None;
                 // Keep the percentage as the typed operand.
                 self.entry = Some(plain(v));
             }
