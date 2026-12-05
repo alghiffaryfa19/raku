@@ -1,0 +1,223 @@
+name: Build Debian arm64 (.deb)
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      target:
+        description: 'Target Debian release (arm64)'
+        required: true
+        default: 'all'
+        type: choice
+        options:
+          - all
+          - debian-13-trixie
+          - debian-14-forky
+      release_tag:
+        description: 'Release tag to upload .deb to (leave empty for v<Cargo.toml version>)'
+        required: false
+        default: ''
+        type: string
+      upload_to_release:
+        description: 'Upload .deb files to GitHub Release'
+        required: false
+        default: true
+        type: boolean
+      prerelease:
+        description: 'Mark GitHub Release as prerelease (when creating a new release)'
+        required: false
+        default: false
+        type: boolean
+
+permissions:
+  contents: read
+
+jobs:
+  prepare:
+    name: Prepare build matrix
+    runs-on: ubuntu-latest
+    outputs:
+      matrix: ${{ steps.plan.outputs.matrix }}
+      tag: ${{ steps.plan.outputs.tag }}
+      version: ${{ steps.plan.outputs.version }}
+      should_release: ${{ steps.plan.outputs.should_release }}
+      prerelease: ${{ steps.plan.outputs.prerelease }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve targets and version
+        id: plan
+        env:
+          EVENT_NAME: ${{ github.event_name }}
+          REF_NAME: ${{ github.ref_name }}
+          INPUT_TARGET: ${{ inputs.target }}
+          INPUT_RELEASE_TAG: ${{ inputs.release_tag }}
+          INPUT_UPLOAD_TO_RELEASE: ${{ inputs.upload_to_release }}
+          INPUT_PRERELEASE: ${{ inputs.prerelease }}
+        run: |
+          set -euo pipefail
+
+          CARGO_VERSION="$(awk -F'"' '/^version = / { print $2; exit }' Cargo.toml)"
+          if [[ -z "$CARGO_VERSION" ]]; then
+            echo "Failed to read workspace version from Cargo.toml" >&2
+            exit 1
+          fi
+
+          if [[ "$EVENT_NAME" == "push" ]]; then
+            TARGET="all"
+            TAG="$REF_NAME"
+            SHOULD_RELEASE="true"
+            if [[ "$TAG" == *-* ]]; then
+              PRERELEASE="true"
+            else
+              PRERELEASE="false"
+            fi
+          else
+            TARGET="${INPUT_TARGET:-all}"
+            TAG="${INPUT_RELEASE_TAG:-v${CARGO_VERSION}}"
+            SHOULD_RELEASE="${INPUT_UPLOAD_TO_RELEASE:-true}"
+            PRERELEASE="${INPUT_PRERELEASE:-false}"
+          fi
+
+          VERSION="${TAG#v}"
+          if [[ ! "$VERSION" =~ ^[0-9] ]]; then
+            VERSION="$CARGO_VERSION"
+          fi
+
+          TRIXIE='{"name":"debian-13-trixie","debian_version":"13","codename":"trixie","image":"debian:trixie"}'
+          FORKY='{"name":"debian-14-forky","debian_version":"14","codename":"forky","image":"debian:forky"}'
+
+          case "$TARGET" in
+            all)
+              MATRIX="[${TRIXIE},${FORKY}]"
+              ;;
+            debian-13-trixie)
+              MATRIX="[${TRIXIE}]"
+              ;;
+            debian-14-forky)
+              MATRIX="[${FORKY}]"
+              ;;
+            *)
+              echo "Unknown target: $TARGET" >&2
+              exit 1
+              ;;
+          esac
+
+          {
+            echo "matrix=${MATRIX}"
+            echo "tag=${TAG}"
+            echo "version=${VERSION}"
+            echo "should_release=${SHOULD_RELEASE}"
+            echo "prerelease=${PRERELEASE}"
+          } >> "$GITHUB_OUTPUT"
+
+  build:
+    name: Build (${{ matrix.target.name }} arm64)
+    needs: prepare
+    runs-on: ubuntu-24.04-arm
+    strategy:
+      fail-fast: false
+      matrix:
+        target: ${{ fromJson(needs.prepare.outputs.matrix) }}
+    container:
+      image: ${{ matrix.target.image }}
+    env:
+      DEBIAN_FRONTEND: noninteractive
+      CARGO_TERM_COLOR: always
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Debian build dependencies
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends \
+            build-essential \
+            pkg-config \
+            curl \
+            ca-certificates \
+            dpkg-dev \
+            binutils \
+            libgtk-4-dev \
+            libgtk4-layer-shell-dev
+          rm -rf /var/lib/apt/lists/*
+
+      - name: Install Rust stable toolchain
+        run: |
+          curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+            | sh -s -- -y --profile minimal --default-toolchain stable
+          echo "${HOME}/.cargo/bin" >> "$GITHUB_PATH"
+
+      - name: Cache Cargo registry and build artifacts
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry/index/
+            ~/.cargo/registry/cache/
+            ~/.cargo/git/db/
+            target/
+          key: cargo-${{ matrix.target.name }}-arm64-${{ hashFiles('**/Cargo.lock') }}
+          restore-keys: |
+            cargo-${{ matrix.target.name }}-arm64-
+
+      - name: Verify toolchain and target environment
+        run: |
+          uname -m
+          cat /etc/os-release
+          rustc --version
+          cargo --version
+          pkg-config --modversion gtk4 gtk4-layer-shell-0
+
+      - name: Build raku (release, gtk)
+        run: cargo build --release -p raku --features gtk --locked
+
+      - name: Build .deb package
+        run: |
+          bash scripts/package-deb.sh \
+            target/release/raku \
+            "${{ needs.prepare.outputs.version }}" \
+            "${{ matrix.target.debian_version }}" \
+            "${{ matrix.target.codename }}" \
+            arm64 \
+            dist
+
+      - name: Upload .deb build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: raku-deb-${{ matrix.target.name }}-arm64
+          path: |
+            dist/*.deb
+            dist/*.deb.sha256
+          if-no-files-found: error
+
+  release:
+    name: Upload .deb to GitHub Release
+    needs: [prepare, build]
+    if: needs.prepare.outputs.should_release == 'true'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download built .deb packages
+        uses: actions/download-artifact@v4
+        with:
+          pattern: raku-deb-*
+          path: dist
+          merge-multiple: true
+
+      - name: List release assets
+        run: ls -lh dist/
+
+      - name: Publish to GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.prepare.outputs.tag }}
+          target_commitish: ${{ github.sha }}
+          generate_release_notes: true
+          prerelease: ${{ needs.prepare.outputs.prerelease == 'true' }}
+          files: |
+            dist/*.deb
+            dist/*.deb.sha256
